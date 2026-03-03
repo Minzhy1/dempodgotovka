@@ -1,0 +1,116 @@
+{% load static %}
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>{% if tovar %}Редактирование{% else %}Добавление{% endif %} товара</title>
+    <link rel="stylesheet" href="{% static 'gueststyle.css' %}">
+</head>
+<body>
+    <header>
+        <div class="header-left">
+            <img src="/static/images/icon.png" class="header-logo">
+            <h1>{% if tovar %}Редактирование{% else %}Добавление{% endif %} товара</h1>
+        </div>
+        <div class="header-right">
+            <p>{{ request.session.user_fio }} ({{ request.session.user_role }})</p>
+            <a href="{% url 'logout' %}">Выйти</a>
+        </div>
+    </header>
+
+    <div style="max-width:600px; margin:20px auto; padding:20px; border:1px solid #ccc;">
+        <form method="POST">
+            {% csrf_token %}
+
+            <p>
+                <label>Артикул:</label><br>
+                <input type="text" name="art" value="{{ tovar.art|default:'' }}" style="width:100%; padding:5px;" required>
+            </p>
+
+            <p>
+                <label>Название товара:</label><br>
+                <select name="title" style="width:100%; padding:5px;" required>
+                    <option value="">Выберите название</option>
+                    {% for name in name_tovars %}
+                        <option value="{{ name.id }}" {% if tovar.title_id == name.id %}selected{% endif %}>
+                            {{ name.title }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </p>
+
+            <p>
+                <label>Единица измерения:</label><br>
+                <input type="text" name="unit" value="{{ tovar.unit|default:'' }}" style="width:100%; padding:5px;" required>
+            </p>
+
+            <p>
+                <label>Цена:</label><br>
+                <input type="number" name="price" value="{{ tovar.price|default:'' }}" style="width:100%; padding:5px;" required>
+            </p>
+
+            <p>
+                <label>Поставщик:</label><br>
+                <select name="supplier" style="width:100%; padding:5px;" required>
+                    <option value="">Выберите поставщика</option>
+                    {% for supplier in suppliers %}
+                        <option value="{{ supplier.id }}" {% if tovar.supplier_id == supplier.id %}selected{% endif %}>
+                            {{ supplier.title }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </p>
+
+            <p>
+                <label>Производитель:</label><br>
+                <select name="producer" style="width:100%; padding:5px;" required>
+                    <option value="">Выберите производителя</option>
+                    {% for producer in producers %}
+                        <option value="{{ producer.id }}" {% if tovar.producer_id == producer.id %}selected{% endif %}>
+                            {{ producer.title }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </p>
+
+            <p>
+                <label>Категория:</label><br>
+                <select name="category" style="width:100%; padding:5px;" required>
+                    <option value="">Выберите категорию</option>
+                    {% for category in categories %}
+                        <option value="{{ category.id }}" {% if tovar.category_id == category.id %}selected{% endif %}>
+                            {{ category.title }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </p>
+
+            <p>
+                <label>Скидка (%):</label><br>
+                <input type="number" name="discount" value="{{ tovar.discount|default:'0' }}" style="width:100%; padding:5px;">
+            </p>
+
+            <p>
+                <label>Количество:</label><br>
+                <input type="number" name="amount" value="{{ tovar.amount|default:'0' }}" style="width:100%; padding:5px;" required>
+            </p>
+
+            <p>
+                <label>Описание:</label><br>
+                <textarea name="description" style="width:100%; padding:5px;">{{ tovar.description|default:'' }}</textarea>
+            </p>
+
+            <p>
+                <label>Фото:</label><br>
+                <input type="text" name="photo" value="{{ tovar.photo|default:'' }}" style="width:100%; padding:5px;">
+            </p>
+
+            <p style="text-align:center;">
+                <button type="submit" style="padding:10px 20px; background:#4CAF50; color:white; border:none; cursor:pointer;">Сохранить</button>
+                <a href="{% if request.session.user_role_id == 1 %}{% url 'admin_page' %}{% else %}{% url 'manager_page' %}{% endif %}"
+                   style="padding:10px 20px; background:#f44336; color:white; text-decoration:none; margin-left:10px;">Отмена</a>
+            </p>
+        </form>
+    </div>
+</body>
+</html>

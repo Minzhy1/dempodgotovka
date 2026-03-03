@@ -1,7 +1,8 @@
-from django.shortcuts import render, redirect
+from django.shortcuts import render, redirect, get_object_or_404
 from django.contrib.auth import logout
-from .models import User, Tovar
+from .models import User, Tovar, NameTovar, Supplier, Producer, Category, OrderTovar
 from django.db.models import Q
+from django.contrib import messages
 
 def login_user(request):
     if request.method == 'POST':
@@ -90,6 +91,9 @@ def manager_page(request):
         'order': order
     })
 
+
+
+
 def client_page(request):
     tovars = Tovar.objects.all().order_by('id')
     for tovar in tovars:
@@ -113,3 +117,67 @@ def guest_page(request):
 def logout_user(request):
     logout(request)
     return redirect('home')
+
+
+def tovar_form(request, tovar_id=None):
+    if tovar_id:
+        tovar = get_object_or_404(Tovar, id=tovar_id)
+    else:
+        tovar = None
+
+    # Получаем все записи для выпадающих списков
+    name_tovars = NameTovar.objects.all()
+    suppliers = Supplier.objects.all()
+    producers = Producer.objects.all()
+    categories = Category.objects.all()
+
+    if request.method == 'POST':
+        if not tovar:
+            tovar = Tovar()
+
+        tovar.art = request.POST.get('art')
+        tovar.unit = request.POST.get('unit')
+        tovar.price = request.POST.get('price')
+        tovar.discount = request.POST.get('discount', 0)
+        tovar.amount = request.POST.get('amount')
+        tovar.description = request.POST.get('description')
+        tovar.photo = request.POST.get('photo')
+
+        tovar.title = NameTovar.objects.get(id=request.POST.get('title'))
+        tovar.supplier = Supplier.objects.get(id=request.POST.get('supplier'))
+        tovar.producer = Producer.objects.get(id=request.POST.get('producer'))
+        tovar.category = Category.objects.get(id=request.POST.get('category'))
+
+        tovar.save()
+
+        if request.session.get('user_role_id') == 1:
+            return redirect('admin_page')
+        else:
+            return redirect('manager_page')
+
+    return render(request, 'tovar_form.html', {
+        'tovar': tovar,
+        'name_tovars': name_tovars,
+        'suppliers': suppliers,
+        'producers': producers,
+        'categories': categories
+    })
+
+
+def tovar_delete(request, tovar_id):
+    # Проверка прав (только админ)
+    if request.session.get('user_role_id') != 1:
+        return redirect('home')
+
+    tovar = get_object_or_404(Tovar, id=tovar_id)
+
+    # Проверяем, есть ли товар в заказах
+    if OrderTovar.objects.filter(tovar=tovar).exists():
+        # Товар есть в заказах - нельзя удалить
+        messages.error(request, 'Этот товар нельзя удалить, так как он присутствует в заказах')
+        return redirect('admin_page')
+
+    # Товара нет в заказах - удаляем
+    tovar.delete()
+    messages.success(request, 'Товар успешно удален')
+    return redirect('admin_page')

@@ -19,12 +19,32 @@
 </header>
 <body>
     <h1>Каталог товаров</h1>
+
+    <!-- Кнопка добавления товара -->
+    <div style="text-align:right; margin:20px;">
+        <a href="{% url 'tovar_add' %}" style="padding:10px 20px; background:#7FFF00; text-decoration:none; border-radius:4px;">+ Добавить товар</a>
+    </div>
+
     {% for tovar in tovars %}
-    <!-- Фото -->
-    <div style="border:1px solid #ccc; margin:10px; padding:10px; display:flex;
+    <!-- Товар (кликабельный для редактирования) -->
+    <div style="border:1px solid #ccc; margin:10px; padding:10px; display:flex; position:relative; cursor:pointer;
                 {% if tovar.discount > 15 %}
                     background-color: #2E8B57; color: white;
-                {% endif %}">
+                {% endif %}"
+         onclick="window.location.href='{% url 'tovar_edit' tovar.id %}'">
+
+        <!-- Кнопка удаления (отдельно, не перехватывает клик) -->
+        <div style="position:absolute; top:10px; right:10px;" onclick="event.stopPropagation();">
+            <form method="POST" action="{% url 'tovar_delete' tovar.id %}"
+                  onsubmit="return confirm('Вы уверены, что хотите удалить товар?');" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" style="background:#f44336; color:white; border:none; padding:5px 10px; cursor:pointer; border-radius:3px;">
+                    ✕ Удалить
+                </button>
+            </form>
+        </div>
+
+        <!-- Фото -->
         <div style="margin-right:20px;">
             {% if tovar.photo %}
                 <img src="/static/images/{{ tovar.photo }}" width="150"
@@ -56,8 +76,20 @@
             </div>
         </div>
         {% endif %}
-
     </div>
     {% endfor %}
+
+    <!-- Сообщения об ошибках/успехе -->
+    {% if messages %}
+    <div style="position:fixed; top:20px; right:20px; z-index:1000;">
+        {% for message in messages %}
+            <div style="padding:15px; margin-bottom:10px; border-radius:4px;
+                        {% if message.tags == 'error' %}background:#f44336; color:white;
+                        {% else %}background:#4CAF50; color:white;{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    </div>
+    {% endif %}
 </body>
 </html>
